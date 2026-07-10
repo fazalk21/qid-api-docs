@@ -61,4 +61,4 @@ After authenticating your requests, choose the guide for the workflow you want t
 | [Documents](documents/index.md) | Create, read, list, and scan identity documents |
 | [Collection Request](collection-request/index.md) | Create and Read collection requests |
 | [Share](share/index.md) | Get the guest data shared with **_qid_** |
-| [Webhook](webhook.md) | Receive real-time event notifications |
+| [Webhook](webhook/index.md) | Receive real-time event notifications |
