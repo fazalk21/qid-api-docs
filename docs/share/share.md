@@ -52,4 +52,4 @@ Each participant can have one or more roles:
 | Method | Path | Description |
 | --- | --- | --- |
 | `POST` | `/di/share` | [Create Share](/docs/create-share) |
-| `GET` | `/di/share/{id}` | [Read Share]('/docs/read-share) |
+| `GET` | `/di/share/{id}` | [Read Share](/docs/read-share) |
