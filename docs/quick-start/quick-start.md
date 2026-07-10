@@ -31,7 +31,7 @@ To use **_qid_** Cloud APIs, you need to generate Auth Keys from your organizati
 
 | Header | Required | Description |
 | --- | --- | --- |
-| `Authorization` | Yes | `Bearer <Secret Key>` |
+| `Authorization` | Yes | `Bearer {Secret Key}` |
 | `tokenId` | Yes | Token ID from the dashboard |
 
 ## Example
@@ -58,7 +58,7 @@ After authenticating your requests, choose the guide for the workflow you want t
 
 | Guide | What you'll do |
 | --- | --- |
-| [Documents](documents/documents.md) | Create, read, list, and scan identity documents |
-| [Collection Request](collection-request/collection-request.md) | Create and Read collection requests |
-| [Share](share/share.md) | Get the guest data shared with **_qid_** |
-| [Webhook](webhook/webhook.md) | Receive real-time event notifications |
+| [Documents](/docs/documents) | Create, read, list, and scan identity documents |
+| [Collection Request](/docs/collection-request) | Create and Read collection requests |
+| [Share](/docs/share) | Get the guest data shared with **_qid_** |
+| [Webhook](/docs/webhook) | Receive real-time event notifications |
