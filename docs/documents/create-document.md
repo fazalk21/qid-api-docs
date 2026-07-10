@@ -2,22 +2,20 @@
 title: Create Document
 excerpt: Create a new identity document from ScanXtract data
 ---
-
 ```
 POST /di/document/
 ```
 
 ## Query parameters
 
-| Param | Type | Description |
-| --- | --- | --- |
-| `fullName` | string | Full name of the document owner |
-| `email` | string | Email address |
-| `phone` | string | Phone number without country code (e.g. `9606406404`) |
-| `countryCode` | string | Country code **without** `+` (e.g. `91`) |
-| `docType` | string | Document type key (e.g. `ADHAR`) |
-| `accessRemark` | string | Access remark |
-| `childAccountId` | string | Child account ID |
+| Param            | Type   | Description                                          |
+| ---------------- | ------ | ---------------------------------------------------- |
+| `fullName`       | string | Full name of the document owner                      |
+| `email`          | string | Email address                                        |
+| `phone`          | string | Phone number with country code (e.g. `919606406404`) |
+| `docType`        | string | Document type key (e.g. `ADHAR`)                     |
+| `accessRemark`   | string | Access remark                                        |
+| `childAccountId` | string | Child account ID                                     |
 
 ## Example request
 
