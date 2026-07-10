@@ -1,0 +1,677 @@
+openapi: 3.1.0
+info:
+  title: qid Cloud API
+  version: 1.0.0
+  description: >
+    **qid** Cloud APIs provide identity management and authentication services.
+
+
+    Generate Auth Keys from your organization dashboard under **Settings >
+    Integration > Create Key**.
+
+
+    **Base URLs:** Production — `https://api.qidpro.xyz` · Staging —
+    `https://staging.qidpro.xyz`
+servers:
+  - url: https://api.qidpro.xyz
+    description: Production
+  - url: https://staging.qidpro.xyz
+    description: Staging
+security:
+  - bearerAuth: []
+    tokenId: []
+tags:
+  - name: Documents
+    description: Create, read, list, and scan identity documents
+  - name: Collection Request
+    description: Multi-participant data collection flows
+  - name: Share
+    description: Data exchange between qid accounts
+paths:
+  /di/document/:
+    post:
+      operationId: createDocument
+      tags:
+        - Documents
+      summary: Create Document
+      description: >-
+        Create a new identity document. Most body fields come from a ScanXtract
+        result.
+      parameters:
+        - name: fullName
+          in: query
+          schema:
+            type: string
+        - name: email
+          in: query
+          schema:
+            type: string
+        - name: phone
+          in: query
+          description: Phone number without country code (e.g. 9606406404)
+          schema:
+            type: string
+        - name: countryCode
+          in: query
+          description: Country code without '+' (e.g. 91)
+          schema:
+            type: string
+        - name: docType
+          in: query
+          schema:
+            type: string
+            enum:
+              - ADHAR
+              - PANCR
+              - DRVLC
+              - PSPRT
+              - VISA
+        - name: accessRemark
+          in: query
+          schema:
+            type: string
+        - name: childAccountId
+          in: query
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDocumentBody'
+            example:
+              idNumber: '203267322804'
+              fullName: Adarsh Kumar
+              yearOfBirth: '1995'
+              gender: Male
+              nameMatchPercentage: 90
+              scannedImages:
+                - imageUrl: fe39d9a864.jpeg
+                  keywords:
+                    - KOR
+                    - भरत सरकार
+                    - 'नाम/Name:'
+                    - Adarsh kumar
+      responses:
+        '200':
+          description: Document created
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /di/document-access/read:
+    get:
+      operationId: readDocument
+      tags:
+        - Documents
+      summary: Read Document
+      description: Read a document by ID with access details.
+      parameters:
+        - name: document_id
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: accessRemark
+          in: query
+          schema:
+            type: string
+        - name: childAccountId
+          in: query
+          description: Required when fetching for a child account
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Document access details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadDocumentResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /di/document/list:
+    get:
+      operationId: listUserDocuments
+      tags:
+        - Documents
+      summary: List User Documents
+      description: List documents for a user by email or phone.
+      parameters:
+        - name: email
+          in: query
+          schema:
+            type: string
+        - name: phone
+          in: query
+          description: Phone number (e.g. 919606406404)
+          schema:
+            type: string
+        - name: docType
+          in: query
+          description: Comma-separated document types (e.g. ADHAR or ADHAR,PANCR)
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Documents found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListDocumentsResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /di/scanxtract:
+    post:
+      operationId: scanXtract
+      tags:
+        - Documents
+      summary: ScanXtract
+      description: Extract structured data from identity document images using OCR.
+      parameters:
+        - name: docType
+          in: query
+          required: true
+          schema:
+            type: string
+            example: ADHAR
+        - name: checkName
+          in: query
+          required: true
+          schema:
+            type: string
+            example: Adarsh Kumar
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - files
+              properties:
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  description: PNG or JPEG image files (e.g. front and back for Aadhaar)
+      responses:
+        '200':
+          description: Extraction result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScanXtractResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /di/collection-request/:
+    post:
+      operationId: createCollectionRequest
+      tags:
+        - Collection Request
+      summary: Create Request
+      description: |
+        Create a multi-participant data collection request.
+
+        After creation, share the guest check-in URL with participants:
+
+        - **Production:** `https://collect.oneqid.com/request/:requestId`
+        - **Staging:** `https://devcollect.oneqid.com/request/:requestId`
+
+        Replace `:requestId` with the `_id` from the create response.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCollectionRequestDto'
+      responses:
+        '200':
+          description: Collection request created
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /di/collection-request/{id}:
+    get:
+      operationId: readCollectionRequest
+      tags:
+        - Collection Request
+      summary: Read Request
+      description: Get a collection request by ID.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Collection request ID
+          schema:
+            type: string
+          example: 6ecb23iadf2342304
+      responses:
+        '200':
+          description: Collection request details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CollectionRequest'
+              example:
+                _id: 69ae919d383217210dca57a8
+                account_id: 65df6943fdfc8d36890575d7
+                title: Check-In for Indian Guest
+                participantList:
+                  - email: abc12@gmail.com
+                minimumParticipants: 1
+                maximumParticipants: 1
+                shareStatus: open
+                createTime: '2026-03-09T09:23:41.630Z'
+                shareId: 69ae9560ba7f6726e85f60ca
+                template:
+                  _id: 68f3c241c222712d98c925c5
+                  purpose: Check-In for Indian Guest
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Collection request not found
+  /di/share:
+    post:
+      operationId: createShare
+      tags:
+        - Share
+      summary: Create Share
+      description: Create a share record for data exchange between qid accounts.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateShareRequest'
+            example:
+              templateId: 669d25bf4be6e965914a9e3e
+              otherFields:
+                - label: Purpose of Visit
+                  name: purpose_of_visit
+                  value: Work
+              status: open
+              participants:
+                - roles:
+                    - organiser
+                    - admin
+                  account_id: 6627c83c122f76583c42ff10
+                  accountType: organisation
+                  accountSnapshot:
+                    name: Hotel Raj - Manali
+                    displayPictureUrl: c103be92343.jpeg
+                  analytics:
+                    gender: male
+                    age: 23
+                    zipCode: '110030'
+                - roles:
+                    - sharer
+                    - admin
+                  account_id: 65dea5868910b6f5957a0fb5
+                  accountType: user
+                  accountSnapshot:
+                    name: Manu Arya
+                  sharedDocumentsIds:
+                    - 65df7d42fdfc8d3689057d8e
+      responses:
+        '200':
+          description: Share created
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /di/share/{id}:
+    get:
+      operationId: readShare
+      tags:
+        - Share
+      summary: Read Share
+      description: Get a share by ID.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Share ID
+          schema:
+            type: string
+          example: 69ae9560ba7f6726e85f60ca
+      responses:
+        '200':
+          description: Share details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Share'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Share not found
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Bearer token using the Secret Key from your organization dashboard
+    tokenId:
+      type: apiKey
+      in: header
+      name: tokenId
+      description: Token ID from your organization dashboard
+  responses:
+    Unauthorized:
+      description: Missing or invalid authentication headers
+  schemas:
+    CreateDocumentBody:
+      type: object
+      properties:
+        idNumber:
+          type: string
+        expiry:
+          type: string
+          nullable: true
+        scannedImages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScannedImage'
+        fullName:
+          type: string
+        firstName:
+          type: string
+          nullable: true
+        lastName:
+          type: string
+          nullable: true
+        nameMatchPercentage:
+          type: number
+        dob:
+          type: string
+          nullable: true
+        yearOfBirth:
+          type: string
+        gender:
+          type: string
+        userPhotoURL:
+          type: string
+          nullable: true
+        userPhotoURI:
+          type: string
+          nullable: true
+        careOf:
+          type: string
+          nullable: true
+        address:
+          type: string
+          nullable: true
+        manualFields:
+          type: object
+          nullable: true
+    ScannedImage:
+      type: object
+      properties:
+        imageUrl:
+          type: string
+        keywords:
+          type: array
+          items:
+            type: string
+        keyString:
+          type: string
+        faceLandmark:
+          type: array
+          items:
+            type: object
+            properties:
+              x:
+                type: number
+              'y':
+                type: number
+    ReadDocumentResponse:
+      type: object
+      properties:
+        _id:
+          type: string
+        document:
+          type: object
+        documentOwnerAccount:
+          type: object
+        grantedToAccount:
+          type: object
+        documentData:
+          type: object
+    ListDocumentsResponse:
+      type: object
+      properties:
+        code:
+          type: integer
+          description: 3001 = no user, 3002 = no document, 3003 = found
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              document_id:
+                type: string
+              sidKeyName:
+                type: string
+              sidName:
+                type: string
+              documentCreateTime:
+                type: string
+                format: date-time
+    ScanXtractResponse:
+      type: object
+      properties:
+        masterKeyWords:
+          type: array
+          items:
+            type: string
+        masterKeyString:
+          type: string
+        scannedImages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScannedImage'
+        sidMatched:
+          type: boolean
+        sidPhotosMatched:
+          type: boolean
+        extractedIdNumber:
+          type: string
+        extractedFields:
+          type: object
+        extractedNameOnId:
+          type: string
+        nameMatchPercentage:
+          type: number
+    ParticipantDetails:
+      type: object
+      properties:
+        email:
+          type: string
+        phoneNumber:
+          type: string
+        name:
+          type: string
+        isAdmin:
+          type: boolean
+    CreateCollectionRequestDto:
+      type: object
+      required:
+        - templateId
+        - childAccountId
+        - minimumParticipants
+        - maximumParticipants
+        - participantList
+      properties:
+        templateId:
+          type: string
+        childAccountId:
+          type: string
+        minimumParticipants:
+          type: integer
+        maximumParticipants:
+          type: integer
+        participantList:
+          type: array
+          items:
+            $ref: '#/components/schemas/ParticipantDetails'
+        webhookUrl:
+          type: string
+        webhookSecret:
+          type: string
+        webhookIdentifier:
+          type: string
+    CollectionRequest:
+      type: object
+      properties:
+        _id:
+          type: string
+        account_id:
+          type: string
+        title:
+          type: string
+        participantList:
+          type: array
+          items:
+            type: object
+        minimumParticipants:
+          type: integer
+        maximumParticipants:
+          type: integer
+        shareStatus:
+          type: string
+          enum:
+            - open
+            - completed
+            - closed
+        createTime:
+          type: string
+          format: date-time
+        shareId:
+          type: string
+        template:
+          type: object
+          properties:
+            _id:
+              type: string
+            purpose:
+              type: string
+    ShareField:
+      type: object
+      properties:
+        label:
+          type: string
+        name:
+          type: string
+        value:
+          type: string
+        isMandatory:
+          type: boolean
+        type:
+          type: string
+    ShareParticipant:
+      type: object
+      properties:
+        account_id:
+          type: string
+        accountType:
+          type: string
+          enum:
+            - user
+            - organisation
+        roles:
+          type: array
+          items:
+            type: string
+            enum:
+              - organiser
+              - admin
+              - sharer
+        accountSnapshot:
+          type: object
+        sharedDocumentsIds:
+          type: array
+          items:
+            type: string
+        analytics:
+          type: object
+          properties:
+            gender:
+              type: string
+            age:
+              type: integer
+            zipCode:
+              type: string
+        parentAccount_id:
+          type: string
+    CreateShareRequest:
+      type: object
+      required:
+        - templateId
+        - participants
+        - status
+      properties:
+        templateId:
+          type: string
+        otherFields:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShareField'
+        participants:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShareParticipant'
+        status:
+          type: string
+          enum:
+            - open
+            - completed
+            - closed
+    Share:
+      type: object
+      properties:
+        _id:
+          type: string
+        schemaVersion:
+          type: string
+        participants:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShareParticipant'
+        otherFields:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShareField'
+        template:
+          type: object
+          properties:
+            _id:
+              type: string
+            purpose:
+              type: string
+            type:
+              type: string
+        status:
+          type: string
+          enum:
+            - open
+            - completed
+            - closed
+        isQuotaLocked:
+          type: boolean
+        agreements:
+          type: array
+          items: {}
+        updateLogs:
+          type: array
+          items:
+            type: object
+        isPublicJoin:
+          type: boolean
+        collectionRequestId:
+          type: string
+        createTime:
+          type: string
+          format: date-time
+        lastUpdateTime:
+          type: string
+          format: date-time
