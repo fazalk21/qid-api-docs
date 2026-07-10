@@ -1,0 +1,15 @@
+{
+  "name": "qid-api-docs",
+  "private": true,
+  "scripts": {
+    "dev": "readme --no-check dev",
+    "lint": "readme --no-check lint",
+    "lint:fix": "readme --no-check lint --fix",
+    "oas:sync": "readme --no-check oas:sync",
+    "oas:validate": "readme --no-check oas:validate"
+  },
+  "devDependencies": {
+    "@readme/cli": "^0.0.27"
+  },
+  "packageManager": "pnpm@10.28.2"
+}
