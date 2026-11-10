@@ -23,7 +23,7 @@ A **_qid_** Account can be a user or an organisation.
 
 | Property | Description |
 | --- | --- |
-| `templateId` | Form Id under which the share was created |
+| `templateId` | Form Id under which the share was created. Sent as `templateId`; returned as `template`. |
 | `participants` | Accounts involved in the share |
 | `status` | Current share status |
 
@@ -33,7 +33,7 @@ A **_qid_** Account can be a user or an organisation.
 | --- | --- |
 | `open` | Share is active and accepting data |
 | `completed` | All required data has been exchanged |
-| `closed` | Share has been cancelled |
+| `closed` | Share has been cancelled. Cannot be set when creating a share. |
 
 ## Participant
 

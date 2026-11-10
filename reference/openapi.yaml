@@ -36,28 +36,34 @@ paths:
       summary: Create Document
       description: >-
         Create a new identity document. Most body fields come from a ScanXtract
-        result.
+        result. The body is not validated and is stored as sent in
+        `documentData`.
       parameters:
         - name: fullName
           in: query
+          description: Full name of the owner. Used when a new user account is created.
           schema:
             type: string
         - name: email
           in: query
+          description: Owner email. One of email or phone is required.
           schema:
             type: string
         - name: phone
           in: query
-          description: Phone number without country code (e.g. 9606406404)
+          description: >-
+            Phone number without country code (e.g. 6123456780). One of email
+            or phone is required.
           schema:
             type: string
         - name: countryCode
           in: query
-          description: Country code without '+' (e.g. 91)
+          description: Country code without '+' (e.g. 91). Required when phone is sent.
           schema:
             type: string
         - name: docType
           in: query
+          required: true
           schema:
             type: string
             enum:
@@ -66,6 +72,7 @@ paths:
               - DRVLC
               - PSPRT
               - VISA
+              - VTRID
         - name: accessRemark
           in: query
           schema:
@@ -75,29 +82,102 @@ paths:
           schema:
             type: string
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateDocumentBody'
             example:
-              idNumber: '203267322804'
-              fullName: Adarsh Kumar
+              idNumber: XXXXXXXX0123
+              expiry: null
+              scannedImages:
+                - imageUrl: c975e4082c1.png
+                  faceLandmark:
+                    - x: 36
+                      'y': 94
+                    - x: 98
+                      'y': 94
+                    - x: 98
+                      'y': 168
+                    - x: 36
+                      'y': 168
+                - imageUrl: ea46c9193b.png
+                  faceLandmark: null
+              fullName: Rahul Sharma
+              firstName: null
+              lastName: null
+              nameMatchPercentage: 100
+              dob: '1995-04-12'
               yearOfBirth: '1995'
               gender: Male
-              nameMatchPercentage: 90
-              scannedImages:
-                - imageUrl: fe39d9a864.jpeg
-                  keywords:
-                    - KOR
-                    - भरत सरकार
-                    - 'नाम/Name:'
-                    - Adarsh kumar
+              userPhotoURL: null
+              userPhotoURI: null
+              careOf: null
+              address: 'S/O: Suresh Sharma, 12 MG Road, Indiranagar, Bengaluru, Karnataka, 560038'
+              manualFields: null
       responses:
-        '200':
+        '201':
           description: Document created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedDocument'
+              example:
+                createdBy: 66a9b3cdc784371e2fe15634
+                deleteTime: null
+                account_id: 66b3172e38534634dd1303f2
+                accountType: user
+                sid:
+                  _id: 63c145cb20926fed9d12568a
+                  name: Aadhaar
+                  logoUrl: 810d926f693.png
+                  keyName: ADHAR
+                  photos:
+                    - name: Front
+                      testKeywords: MALE|FEMALE|TRANSGENDER|पुरुष|जन्म
+                      faceCheck: 2
+                    - name: Back
+                      testKeywords: ''
+                      faceCheck: 0
+                  isSystemApproved: true
+                documentNumberMasked: XXXXXXXX0123
+                uniqueIdentifierHashed: 0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0
+                verificationTime: null
+                scanXtractRequestId: null
+                faceMatchStatus: null
+                _id: 66b3174a38534634dd13040b
+                createTime: '2026-11-10T11:44:43.139Z'
+                lastUpdateTime: '2026-11-10T11:44:43.139Z'
+                __v: 0
+        '400':
+          description: >-
+            Invalid input. Messages: `Please provide a valid docType`,
+            `Input required: Please provide either an email address or a phone
+            number`, `Please provide country code`, or a JSON parse error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                statusCode: 400
+                message: Please provide a valid docType
+                timestamp: '2026-11-10T11:45:18.365Z'
+                path: /di/document/?fullName=Rahul%20Sharma&email=user%40example.com
+                requestId: a3ed35cc-fdd4-4bfb-b984-e07671ae61d8
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '500':
+          description: Invalid or non-child `childAccountId`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                statusCode: 500
+                message: Internal server error
+                timestamp: '2026-11-10T11:46:08.136Z'
+                path: /di/document/?email=user%40example.com&docType=PANCR&childAccountId=66b3174a38534634dd130000
+                requestId: ba2cfc90-42af-45a8-a688-8f4f122da9b0
   /di/document-access/read:
     get:
       operationId: readDocument
@@ -113,6 +193,8 @@ paths:
             type: string
         - name: accessRemark
           in: query
+          description: >-
+            Appended to `apiAccessRemarks`. Visible from the next read onward.
           schema:
             type: string
         - name: childAccountId
@@ -127,15 +209,110 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ReadDocumentResponse'
+              example:
+                _id: 66b3174a38534634dd130413
+                deleteTime: null
+                document:
+                  deleteTime: null
+                  sid:
+                    _id: 63c145cb20926fed9d12568a
+                    name: Aadhaar
+                    logoUrl: 810d926f693.png
+                    keyName: ADHAR
+                    photos:
+                      - name: Front
+                        testKeywords: MALE|FEMALE|TRANSGENDER|पुरुष|जन्म
+                        faceCheck: 2
+                      - name: Back
+                        testKeywords: ''
+                        faceCheck: 0
+                    isSystemApproved: true
+                  documentNumberMasked: XXXXXXXX0123
+                  verificationTime: null
+                  _id: 66b3174a38534634dd13040b
+                  createTime: '2026-11-10T11:44:43.171Z'
+                  lastUpdateTime: '2026-11-10T11:44:43.171Z'
+                grantedToAccount:
+                  _id: 66a9b3cdc784371e2fe15634
+                  name: HotelX
+                  displayPictureUrl: e207e30819.jpeg
+                documentOwnerAccount:
+                  _id: 66b3172e38534634dd1303f2
+                  name: Rahul Sharma
+                  email: user@example.com
+                  phoneNumber: '916123456780'
+                  countryIsoCode: null
+                documentData:
+                  idNumber: XXXXXXXX0123
+                  expiry: null
+                  scannedImages:
+                    - imageUrl: c975e4082c1.png
+                      faceLandmark:
+                        - x: 36
+                          'y': 94
+                        - x: 98
+                          'y': 94
+                        - x: 98
+                          'y': 168
+                        - x: 36
+                          'y': 168
+                    - imageUrl: ea46c9193b.png
+                      faceLandmark: null
+                  fullName: Rahul Sharma
+                  firstName: null
+                  lastName: null
+                  nameMatchPercentage: 100
+                  dob: '1995-04-12'
+                  yearOfBirth: '1995'
+                  gender: Male
+                  userPhotoURL: null
+                  userPhotoURI: null
+                  careOf: null
+                  address: 'S/O: Suresh Sharma, 12 MG Road, Indiranagar, Bengaluru, Karnataka, 560038'
+                  manualFields: null
+                accessRemark: Identity verification
+                apiAccessRemarks:
+                  - time: '2026-11-10T11:44:48.614Z'
+                    remark: Identity verification
+                shareAllowed: false
+                createTime: '2026-11-10T11:44:43.171Z'
+                lastUpdateTime: '2026-11-10T11:44:48.614Z'
+                __v: 0
+        '400':
+          description: '`document_id` missing, not found, or not granted to you'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                statusCode: 400
+                message: 'Access Denied: This document is not granted to you'
+                timestamp: '2026-11-10T11:44:49.369Z'
+                path: /di/document-access/read?document_id=66b3174a38534634dd130000
+                requestId: 9c9e5f72-fba8-4be2-b34d-173803907dbb
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '500':
+          description: '`document_id` or `childAccountId` is not a valid 24-character ID'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                statusCode: 500
+                message: Internal server error
+                timestamp: '2026-11-10T11:44:49.506Z'
+                path: /di/document-access/read?document_id=notanid
+                requestId: b81b12a7-8732-43d6-b83e-e7a62cc75a61
   /di/document/list:
     get:
       operationId: listUserDocuments
       tags:
         - Documents
       summary: List User Documents
-      description: List documents for a user by email or phone.
+      description: >-
+        List documents for a user by email or phone. One of email or phone is
+        required.
       parameters:
         - name: email
           in: query
@@ -143,21 +320,67 @@ paths:
             type: string
         - name: phone
           in: query
-          description: Phone number (e.g. 919606406404)
+          description: >-
+            Phone number with country code, without '+' (e.g. 916123456780).
+            The number without country code also matches.
           schema:
             type: string
         - name: docType
           in: query
-          description: Comma-separated document types (e.g. ADHAR or ADHAR,PANCR)
+          description: >-
+            Comma-separated document types, no spaces, case-sensitive (e.g.
+            ADHAR or ADHAR,PSPRT). Allowed values: ADHAR, PANCR, DRVLC, PSPRT,
+            VISA, VTRID.
           schema:
             type: string
       responses:
         '200':
-          description: Documents found
+          description: >-
+            Result. `code` 3001 = no user (no `data`), 3002 = no matching
+            document (`data: []`), 3003 = documents found.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ListDocumentsResponse'
+              examples:
+                found:
+                  value:
+                    code: 3003
+                    message: Documents found
+                    data:
+                      - document_id: 66b3174a38534634dd13040b
+                        sidKeyName: ADHAR
+                        sidName: Aadhaar
+                        documentCreateTime: '2026-11-10T11:44:43.139Z'
+                        access_id: null
+                        accessCreateTime: null
+                      - document_id: 66b3176538534634dd130489
+                        sidKeyName: PSPRT
+                        sidName: Passport
+                        documentCreateTime: '2026-11-10T11:45:16.937Z'
+                        access_id: null
+                        accessCreateTime: null
+                noUser:
+                  value:
+                    code: 3001
+                    message: No user found with the provided email or phone.
+                noDocument:
+                  value:
+                    code: 3002
+                    message: User does not have the required document.
+                    data: []
+        '400':
+          description: Neither email nor phone sent, or an invalid `docType` value.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                statusCode: 400
+                message: FOO is a invalid Document Type
+                timestamp: '2026-11-10T11:45:35.818Z'
+                path: /di/document/list?email=user%40example.com&docType=FOO
+                requestId: 7f6f09d1-75a4-4bc4-8820-4d84773472a3
         '401':
           $ref: '#/components/responses/Unauthorized'
   /di/scanxtract:
@@ -173,13 +396,22 @@ paths:
           required: true
           schema:
             type: string
+            enum:
+              - ADHAR
+              - PANCR
+              - DRVLC
+              - PSPRT
+              - VISA
+              - VTRID
             example: ADHAR
         - name: checkName
           in: query
-          required: true
+          description: >-
+            Name to match against the name on the ID. If omitted,
+            `nameMatchPercentage` is not returned.
           schema:
             type: string
-            example: Adarsh Kumar
+            example: Rahul Sharma
       requestBody:
         required: true
         content:
@@ -194,14 +426,82 @@ paths:
                   items:
                     type: string
                     format: binary
-                  description: PNG or JPEG image files (e.g. front and back for Aadhaar)
+                  description: >-
+                    PNG or JPEG image files. ADHAR, DRVLC and VTRID need exactly
+                    2 images (front and back); PANCR, PSPRT and VISA need exactly 1.
       responses:
-        '200':
+        '201':
           description: Extraction result
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ScanXtractResponse'
+              example:
+                masterKeyString: 'XXXXXXXX0123,AADHAAR,Rahul Sharma,Male,1995-03-14,1995,S/O: Suresh Sharma, 12, MG Road, Indiranagar, Bengaluru, Karnataka, 560038,560038'
+                scannedImages:
+                  - imageUrl: 4f8a2c91d07.jpeg
+                    faceLandmark:
+                      - x: 36
+                        'y': 94
+                      - x: 98
+                        'y': 94
+                      - x: 98
+                        'y': 168
+                      - x: 36
+                        'y': 168
+                  - imageUrl: b31e7d05a2c.jpeg
+                    faceLandmark: null
+                sidMatched: true
+                sidPhotosMatched: true
+                extractedIdNumber: XXXXXXXX0123
+                extractedFields:
+                  idNumber: XXXXXXXX0123
+                  idType: AADHAAR
+                  nameOnId: Rahul Sharma
+                  gender: Male
+                  dob: '1995-03-14'
+                  yearOfBirth: 1995
+                  addressLine: 'S/O: Suresh Sharma, 12, MG Road, Indiranagar, Bengaluru, Karnataka, 560038'
+                  zipcode: '560038'
+                extractedNameOnId: Rahul Sharma
+                faceMatchStatus: UNATTEMPTED
+                nameMatchPercentage: 100
+                scanXtractRequestId: 6a1f2c3d4e5f6a7b8c9d0e1f
+        '400':
+          description: Invalid docType or wrong number of images
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                missingDocType:
+                  value:
+                    statusCode: 400
+                    message: Provide a valid docType
+                    timestamp: '2026-11-10T11:44:58.435Z'
+                    path: /di/scanxtract?checkName=Rahul%20Sharma
+                    requestId: 3b9d2f6e-1c4a-4e8b-9f2d-7a6c5e4b3d21
+                invalidDocType:
+                  value:
+                    statusCode: 400
+                    message: Could not find a valid docType
+                    timestamp: '2026-11-10T11:44:58.575Z'
+                    path: /di/scanxtract?docType=FOOBAR&checkName=Rahul%20Sharma
+                    requestId: 8c1f4a2e-5d6b-4f7a-9e3c-2b1d0a9f8e7c
+                missingImages:
+                  value:
+                    statusCode: 400
+                    message: Provide all the required images
+                    timestamp: '2026-11-10T11:44:39.873Z'
+                    path: /di/scanxtract?docType=ADHAR&checkName=Rahul%20Sharma
+                    requestId: 1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d
+                extraImages:
+                  value:
+                    statusCode: 400
+                    message: 'Extra Files Received: This docType required only 1 images'
+                    timestamp: '2026-11-10T11:45:20.456Z'
+                    path: /di/scanxtract?docType=PANCR&checkName=Rahul%20Sharma
+                    requestId: 9f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a
         '401':
           $ref: '#/components/responses/Unauthorized'
   /di/collection-request/:
@@ -226,50 +526,277 @@ paths:
             schema:
               $ref: '#/components/schemas/CreateCollectionRequestDto'
       responses:
-        '200':
+        '201':
           description: Collection request created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CollectionRequestCreated'
+              example:
+                deleteTime: null
+                childAccountId: 6a0b1c2d3e4f5a6b7c8d9e10
+                account_id: 6a0b1c2d3e4f5a6b7c8d9e0f
+                title: Guest Check-In
+                templateId: 6a1c2e3f4a5b6c7d8e9f0a1b
+                participantList:
+                  - email: guest1@example.com
+                    phoneNumber: '916123456789'
+                    name: Guest One
+                    isAdmin: true
+                  - email: guest2@example.com
+                    name: Guest Two
+                    isAdmin: false
+                minimumParticipants: 1
+                maximumParticipants: 5
+                shareStatus: open
+                webhookUrl: https://your-server.com/webhooks/qid
+                webhookSecret: your-webhook-secret
+                webhookIdentifier: hotel_checkin_123
+                _id: 6b1f2a3c4d5e6f7a8b9c0d1e
+                createTime: '2026-11-10T11:45:00.242Z'
+                lastUpdateTime: '2026-11-10T11:45:00.242Z'
+                __v: 0
+                template: 6a1c2e3f4a5b6c7d8e9f0a1b
+        '400':
+          description: Validation error or invalid participant bounds
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalidTemplateId:
+                  value:
+                    statusCode: 400
+                    errorCode: Bad Request
+                    error: Bad Request
+                    message: templateId must be a mongodb id
+                    timestamp: '2026-11-10T11:45:00.475Z'
+                    path: /di/collection-request/
+                    requestId: a572cfc7-9fc7-4ad5-b474-76ce99b2748b
+                invalidFields:
+                  value:
+                    statusCode: 400
+                    errorCode: Bad Request
+                    error: Bad Request
+                    message: >-
+                      minimumParticipants must be a number conforming to the
+                      specified constraints, participantList must be an array,
+                      each value in nested property participantList must be
+                      either object or array
+                    timestamp: '2026-11-10T11:45:00.811Z'
+                    path: /di/collection-request/
+                    requestId: 989c8dc7-eba3-48f8-955c-18dc7a0f5e12
+                invalidParticipantBounds:
+                  value:
+                    statusCode: 400
+                    errorCode: COLLECTION_REQUEST_INVALID_PARTICIPANT_BOUNDS
+                    error: COLLECTION_REQUEST_INVALID_PARTICIPANT_BOUNDS
+                    message: minimumParticipants cannot exceed maximumParticipants
+                    timestamp: '2026-11-10T11:45:00.941Z'
+                    path: /di/collection-request/
+                    requestId: f456677a-f384-4195-ba11-b2f4424bdb08
+                participantListTooLarge:
+                  value:
+                    statusCode: 400
+                    errorCode: COLLECTION_REQUEST_PARTICIPANT_LIST_TOO_LARGE
+                    error: COLLECTION_REQUEST_PARTICIPANT_LIST_TOO_LARGE
+                    message: participantList exceeds maximumParticipants
+                    timestamp: '2026-11-10T11:45:11.012Z'
+                    path: /di/collection-request/
+                    requestId: 5313bd0e-39fd-46de-9fb5-3c85bd01052d
+                malformedJson:
+                  value:
+                    statusCode: 400
+                    errorCode: Bad Request
+                    error: Bad Request
+                    message: Unexpected end of JSON input
+                    timestamp: '2026-11-10T11:45:11.335Z'
+                    path: /di/collection-request/
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Template not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                statusCode: 404
+                errorCode: TEMPLATE_NOT_FOUND
+                error: TEMPLATE_NOT_FOUND
+                message: Template not found
+                timestamp: '2026-11-10T11:45:00.642Z'
+                path: /di/collection-request/
+                requestId: d72ade77-fb1a-4e3f-ade3-33e205834757
   /di/collection-request/{id}:
     get:
       operationId: readCollectionRequest
       tags:
         - Collection Request
       summary: Read Request
-      description: Get a collection request by ID.
+      description: >-
+        Get a collection request by ID. An unknown (but well-formed) ID returns
+        `200` with an empty body.
       parameters:
         - name: id
           in: path
           required: true
-          description: Collection request ID
+          description: Collection request ID (24-character hex ObjectId)
           schema:
             type: string
-          example: 6ecb23iadf2342304
+            pattern: ^[a-f0-9]{24}$
+          example: 6b1f2a3c4d5e6f7a8b9c0d1e
       responses:
         '200':
-          description: Collection request details
+          description: >-
+            Collection request details. Empty body (Content-Length 0) if no
+            request exists with this ID.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/CollectionRequest'
               example:
-                _id: 69ae919d383217210dca57a8
-                account_id: 65df6943fdfc8d36890575d7
-                title: Check-In for Indian Guest
+                _id: 6b1f2a3c4d5e6f7a8b9c0d1e
+                deleteTime: null
+                childAccountId: 6a0b1c2d3e4f5a6b7c8d9e10
+                account_id: 6a0b1c2d3e4f5a6b7c8d9e0f
+                title: Guest Check-In
+                templateId: 6a1c2e3f4a5b6c7d8e9f0a1b
                 participantList:
-                  - email: abc12@gmail.com
+                  - email: guest1@example.com
+                    phoneNumber: '916123456789'
+                    name: Guest One
+                    isAdmin: true
+                  - email: guest2@example.com
+                    name: Guest Two
+                    isAdmin: false
                 minimumParticipants: 1
-                maximumParticipants: 1
+                maximumParticipants: 5
                 shareStatus: open
-                createTime: '2026-03-09T09:23:41.630Z'
-                shareId: 69ae9560ba7f6726e85f60ca
+                webhookUrl: https://your-server.com/webhooks/qid
+                webhookSecret: your-webhook-secret
+                webhookIdentifier: hotel_checkin_123
+                createTime: '2026-11-10T11:45:00.242Z'
+                lastUpdateTime: '2026-11-10T11:45:00.242Z'
+                __v: 0
                 template:
-                  _id: 68f3c241c222712d98c925c5
-                  purpose: Check-In for Indian Guest
+                  _id: 6a1c2e3f4a5b6c7d8e9f0a1b
+                  createdBy: 6a0b1c2d3e4f5a6b7c8d9e01
+                  deleteTime: null
+                  purpose: Guest Check-In
+                  acceptedIds: []
+                  otherInfo:
+                    - value: ''
+                      isMandatory: false
+                      isEnabled: true
+                      data: null
+                      isForEachParticipant: false
+                      sectionBreak: null
+                      name: roomNumber
+                      type: text
+                      label: Room number
+                      placeholder: Room number
+                    - value: ''
+                      isMandatory: false
+                      isEnabled: true
+                      data: null
+                      isForEachParticipant: false
+                      sectionBreak: null
+                      name: purposeOfVisit
+                      type: dropdown
+                      options: Business,Leisure,Other
+                      label: Purpose of visit
+                  participantAcceptedIds: []
+                  participantOtherInfo: []
+                  isAtLeastOneAmongOptional: false
+                  isPublic: true
+                  org:
+                    _id: 6a0b1c2d3e4f5a6b7c8d9e0f
+                    name: Example Hotels
+                    industry:
+                      deleteTime: null
+                      _id: 6428a1b2c3d4e5f6a7b8c9d0
+                      createTime: '2023-04-02T03:30:28.056Z'
+                      createdBy: 63c1a2b3c4d5e6f7a8b9c0d1
+                      lastUpdateTime: null
+                      name: Hotel
+                      __v: 0
+                    createByUser:
+                      _id: 6a0b1c2d3e4f5a6b7c8d9e01
+                      name: Docs Test Admin
+                      email: admin@example.com
+                    displayPictureUrl: a1b2c3d4e5.jpeg
+                  isQuotaLocked: false
+                  isParticipantEmailRequired: false
+                  isParticipantPhoneRequired: false
+                  isParticipantSignature: false
+                  agreements:
+                    - urlButtonText: Read the complete policy
+                      mandatory: true
+                      checkboxTitle: I Agree
+                      bullets: []
+                      icons:
+                        - imgName: no-drink.png
+                      title: House rules
+                  isVerifiedSignUp: false
+                  isEmailRequired: false
+                  isPhoneRequired: false
+                  isOtpVerification: true
+                  isSelfieVerification: true
+                  createTime: '2026-02-03T10:55:22.926Z'
+                  lastUpdateTime: '2026-10-21T10:40:49.302Z'
+                  __v: 0
+                  type: check-in
+                  identityVerificationSettings:
+                    verificationMethod: digilocker
+                    isCollectCompleteAadhaar: true
+                    documentOptions: []
+                    allowManualIdUpload: false
+                    indianDocumentOptions:
+                      - sidKey: ADHAR
+                        sidName: Aadhaar
+                        acceptedSources:
+                          - digilocker
+                          - userUploaded
+                      - sidKey: DRVLC
+                        sidName: Driving License
+                        acceptedSources:
+                          - userUploaded
+                      - sidKey: PSPRT
+                        sidName: Passport
+                        acceptedSources:
+                          - userUploaded
+                    otherCountryDocumentOptions:
+                      - sidKey: PSPRT
+                        sidName: Passport
+                        acceptedSources:
+                          - userUploaded
+                    captureCompleteDocument: true
+                  isIdentityVerification: true
+                  uiVersion: 2
+                  allowGroup: true
+                  isSignature: false
+                  successfulMessage: Thank you for checking in!
+                  postSubmissionRedirectUrl: ''
+                  automations:
+                    - CFORM
+                  webhookIdentifier: hotel_checkin
+                  webhookSecret: null
+                  webhookUrl: https://your-server.com/webhooks/qid
+        '400':
+          description: Malformed ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                statusCode: 400
+                message: Invalid Object ID
+                timestamp: '2026-11-10T11:44:31.090Z'
+                path: /di/collection-request/not-an-id
+                requestId: a9e57f79-1237-4704-b88b-0ae05534e141
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '404':
-          description: Collection request not found
   /di/share:
     post:
       operationId: createShare
@@ -297,8 +824,8 @@ paths:
                   account_id: 6627c83c122f76583c42ff10
                   accountType: organisation
                   accountSnapshot:
-                    name: Hotel Raj - Manali
-                    displayPictureUrl: c103be92343.jpeg
+                    name: Test Adventures
+                    displayPictureUrl: c103be9234.jpeg
                   analytics:
                     gender: male
                     age: 23
@@ -309,14 +836,112 @@ paths:
                   account_id: 65dea5868910b6f5957a0fb5
                   accountType: user
                   accountSnapshot:
-                    name: Manu Arya
+                    name: Rahul Sharma
                   sharedDocumentsIds:
                     - 65df7d42fdfc8d3689057d8e
       responses:
-        '200':
+        '201':
           description: Share created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Share'
+              example:
+                deleteTime: null
+                schemaVersion: '3'
+                participants:
+                  - roles:
+                      - organiser
+                      - admin
+                    account_id: 6627c83c122f76583c42ff10
+                    accountType: organisation
+                    accountSnapshot:
+                      name: Test Adventures
+                      displayPictureUrl: c103be9234.jpeg
+                    analytics:
+                      gender: male
+                      age: 23
+                      zipCode: '110030'
+                  - roles:
+                      - sharer
+                      - admin
+                    account_id: 65dea5868910b6f5957a0fb5
+                    accountType: user
+                    accountSnapshot:
+                      name: Rahul Sharma
+                    sharedDocumentsIds:
+                      - 65df7d42fdfc8d3689057d8e
+                otherFields:
+                  - label: Purpose of Visit
+                    name: purpose_of_visit
+                    value: Work
+                template: 669d25bf4be6e965914a9e3e
+                isQuotaLocked: false
+                status: open
+                agreements: []
+                updateLogs:
+                  - remark: Share Started
+                    updatedByAccount_id: 6627c83c122f76583c42ff10
+                    updatedByAccountType: organisation
+                    updatedByAccountSnapshot:
+                      name: Cloud API - Test Key
+                    updateTime: '2026-03-09T09:39:44.886Z'
+                isPublicJoin: false
+                collectionRequestId: null
+                automations: []
+                webhookUrl: null
+                webhookSecret: null
+                webhookIdentifier: null
+                _id: 69ae9560ba7f6726e85f60ca
+                createTime: '2026-03-09T09:39:44.886Z'
+                lastUpdateTime: '2026-03-09T09:39:44.886Z'
+                __v: 0
+        '400':
+          description: >-
+            Validation error, no participants, or no participant with the
+            `organiser` role
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                validation:
+                  value:
+                    statusCode: 400
+                    errorCode: Bad Request
+                    error: Bad Request
+                    message: templateId must be a mongodb id, status must be a string
+                    timestamp: '2026-03-09T09:39:44.886Z'
+                    path: /di/share
+                    requestId: 3f2b8c1e-7d4a-4e9b-a1c6-5d8e2f0b9a71
+                noParticipants:
+                  value:
+                    statusCode: 400
+                    message: At least one participant is required to create a share
+                    timestamp: '2026-03-09T09:39:44.886Z'
+                    path: /di/share
+                    requestId: 3f2b8c1e-7d4a-4e9b-a1c6-5d8e2f0b9a71
+                noOrganiser:
+                  value:
+                    statusCode: 400
+                    message: Organiser not found
+                    timestamp: '2026-03-09T09:39:44.886Z'
+                    path: /di/share
+                    requestId: 3f2b8c1e-7d4a-4e9b-a1c6-5d8e2f0b9a71
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '500':
+          description: Returned when status is not open or completed (e.g. closed)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                statusCode: 500
+                message: Internal server error
+                timestamp: '2026-03-09T09:39:44.886Z'
+                path: /di/share
+                requestId: 3f2b8c1e-7d4a-4e9b-a1c6-5d8e2f0b9a71
   /di/share/{id}:
     get:
       operationId: readShare
@@ -339,10 +964,184 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Share'
+              example:
+                _id: 69ae9560ba7f6726e85f60ca
+                createdBy: 65dea5868910b6f5957a0fb5
+                deleteTime: null
+                schemaVersion: '3'
+                participants:
+                  - account_id: 6627c83c122f76583c42ff10
+                    accountType: organisation
+                    accountSnapshot:
+                      _id: 6627c83c122f76583c42ff10
+                      name: Test Adventures
+                      email: null
+                      phoneNumber: null
+                      displayPictureUrl: c103be9234.jpeg
+                      parentAccountId: null
+                      countryIsoCode: null
+                    parentAccount_id: 6627c83c122f76583c42ff10
+                    roles:
+                      - organiser
+                      - admin
+                  - account_id: 65dea5868910b6f5957a0fb5
+                    accountType: user
+                    accountSnapshot:
+                      _id: 65dea5868910b6f5957a0fb5
+                      name: Rahul Sharma
+                      email: rahul.sharma@example.com
+                      phoneNumber: '916123456780'
+                      displayPictureUrl: 4b7e91c0d2.png
+                      countryIsoCode: IN
+                    roles:
+                      - sharer
+                      - admin
+                    otherFields:
+                      - value: ''
+                        isMandatory: false
+                        isEnabled: true
+                        data: null
+                        isForEachParticipant: true
+                        sectionBreak: null
+                        name: date_of_arrival
+                        type: date
+                        label: Date of Arrival
+                        placeholder: Select date
+                      - value: Business
+                        isMandatory: true
+                        isEnabled: true
+                        data: null
+                        isForEachParticipant: true
+                        sectionBreak: null
+                        name: purpose_of_visit
+                        type: textarea
+                        label: Purpose of Visit
+                        placeholder: Purpose of visit
+                        errorMessage: null
+                    facePhoto:
+                      isLive: false
+                      imageUrl: 4b7e91c0d2.png
+                    sharedDocumentsIds:
+                      - 65df7d42fdfc8d3689057d8e
+                    participantShareStatus: completed
+                otherFields:
+                  - value: ''
+                    isMandatory: false
+                    isEnabled: true
+                    data: null
+                    isForEachParticipant: false
+                    sectionBreak: null
+                    name: booking_reference
+                    type: text
+                    label: Booking Reference
+                    placeholder: Booking reference
+                  - value: ''
+                    isMandatory: false
+                    isEnabled: true
+                    data: null
+                    isForEachParticipant: false
+                    sectionBreak: null
+                    name: emergency_contact_phone
+                    type: phone
+                    label: Emergency Contact Phone
+                  - value: ''
+                    isMandatory: false
+                    isEnabled: true
+                    data: null
+                    isForEachParticipant: false
+                    sectionBreak: null
+                    name: emergency_contact_email
+                    type: email
+                    label: Emergency Contact Email
+                  - value: ''
+                    isMandatory: false
+                    isEnabled: true
+                    data: null
+                    isForEachParticipant: false
+                    sectionBreak: null
+                    name: room_type
+                    type: dropdown
+                    options: Standard,Deluxe,Suite
+                    label: Room Type
+                template:
+                  _id: 669d25bf4be6e965914a9e3e
+                  purpose: Guest Check-in
+                  org: null
+                  type: check-in
+                  uiVersion: 2
+                  otherInfo: null
+                  acceptedIds: null
+                isQuotaLocked: false
+                status: completed
+                agreements:
+                  - urlButtonText: Read the complete policy
+                    mandatory: true
+                    checkboxTitle: I Agree
+                    bullets: []
+                    icons:
+                      - imgName: no-drink.png
+                    title: House Rules
+                    accepted: true
+                updateLogs:
+                  - remark: Share Started
+                    updatedByAccount_id: 65dea5868910b6f5957a0fb5
+                    updatedByAccountType: user
+                    updatedByAccountSnapshot:
+                      name: Rahul Sharma
+                    updateTime: '2026-03-09T09:33:52.539Z'
+                  - remark: Form Details Submitted
+                    updatedByAccount_id: 65dea5868910b6f5957a0fb5
+                    updatedByAccountSnapshot:
+                      name: Rahul Sharma
+                    updateTime: '2026-03-09T09:34:03.945Z'
+                  - remark: Policies Accepted
+                    updatedByAccount_id: 65dea5868910b6f5957a0fb5
+                    updatedByAccountSnapshot:
+                      name: Rahul Sharma
+                    updateTime: '2026-03-09T09:34:06.349Z'
+                  - remark: Share Completed
+                    updatedByAccount_id: 65dea5868910b6f5957a0fb5
+                    updatedByAccountType: user
+                    updatedByAccountSnapshot:
+                      name: Rahul Sharma
+                    updateTime: '2026-03-09T09:34:06.745Z'
+                isPublicJoin: false
+                collectionRequestId: null
+                automations:
+                  - CFORM
+                webhookUrl: https://example.com/webhooks/qid
+                webhookSecret: null
+                webhookIdentifier: booking-1024
+                createTime: '2026-03-09T09:33:52.539Z'
+                lastUpdateTime: '2026-03-09T09:34:06.745Z'
+                __v: 0
+                masterKeyString: null
+        '400':
+          description: '`id` is not a valid ObjectId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                statusCode: 400
+                message: Invalid Object ID
+                timestamp: '2026-03-09T09:39:44.886Z'
+                path: /di/share/not-an-id
+                requestId: 3f2b8c1e-7d4a-4e9b-a1c6-5d8e2f0b9a71
         '401':
           $ref: '#/components/responses/Unauthorized'
-        '404':
-          description: Share not found
+        '500':
+          description: Share not found (the API returns 500, not 404)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                statusCode: 500
+                message: Internal server error
+                timestamp: '2026-03-09T09:39:44.886Z'
+                path: /di/share/69ae9560ba7f6726e85f6000
+                requestId: 3f2b8c1e-7d4a-4e9b-a1c6-5d8e2f0b9a71
 components:
   securitySchemes:
     bearerAuth:
@@ -356,13 +1155,31 @@ components:
       description: Token ID from your organization dashboard
   responses:
     Unauthorized:
-      description: Missing or invalid authentication headers
+      description: >-
+        Missing or invalid authentication headers. Messages: `Error: Token
+        Missing`, `HttpException: Invalid Token ID`, `HttpException:
+        Wrong/Invalid Authorisation`, `HttpException: No record found with the
+        provided Token ID`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            statusCode: 401
+            message: 'Error: Token Missing'
+            timestamp: '2026-11-10T11:45:45.350Z'
+            path: /di/document/list?email=user%40example.com
+            requestId: 6c13a316-5b91-43a4-93cf-63a6db0519a3
   schemas:
     CreateDocumentBody:
       type: object
+      description: >-
+        Not validated by the API. Stored as sent and returned as `documentData`
+        on Read Document.
       properties:
         idNumber:
           type: string
+          description: ID number as returned by ScanXtract (Aadhaar is masked)
         expiry:
           type: string
           nullable: true
@@ -409,32 +1226,170 @@ components:
           type: string
         keywords:
           type: array
+          description: Not returned by ScanXtract. Stored as sent on Create Document.
           items:
             type: string
         keyString:
           type: string
+          description: Not returned by ScanXtract. Stored as sent on Create Document.
         faceLandmark:
           type: array
+          nullable: true
+          description: Face bounding box corners. Null on images with no face.
           items:
             type: object
             properties:
               x:
-                type: number
+                type: integer
               'y':
-                type: number
+                type: integer
+    Sid:
+      type: object
+      description: Document type definition
+      properties:
+        _id:
+          type: string
+        name:
+          type: string
+        logoUrl:
+          type: string
+        keyName:
+          type: string
+        photos:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              testKeywords:
+                type: string
+              faceCheck:
+                type: integer
+        isSystemApproved:
+          type: boolean
+    CreatedDocument:
+      type: object
+      properties:
+        createdBy:
+          type: string
+        deleteTime:
+          type: string
+          nullable: true
+        account_id:
+          type: string
+        accountType:
+          type: string
+        sid:
+          $ref: '#/components/schemas/Sid'
+        documentNumberMasked:
+          type: string
+          description: Omitted when the body has no idNumber
+        uniqueIdentifierHashed:
+          type: string
+          description: Omitted when the body has no idNumber
+        verificationTime:
+          type: string
+          nullable: true
+        scanXtractRequestId:
+          type: string
+          nullable: true
+        faceMatchStatus:
+          type: string
+          nullable: true
+        _id:
+          type: string
+        createTime:
+          type: string
+          format: date-time
+        lastUpdateTime:
+          type: string
+          format: date-time
+        __v:
+          type: integer
     ReadDocumentResponse:
       type: object
       properties:
         _id:
           type: string
+          description: Access record ID (not the document ID)
+        deleteTime:
+          type: string
+          nullable: true
         document:
           type: object
-        documentOwnerAccount:
-          type: object
+          properties:
+            deleteTime:
+              type: string
+              nullable: true
+            sid:
+              $ref: '#/components/schemas/Sid'
+            documentNumberMasked:
+              type: string
+            verificationTime:
+              type: string
+              nullable: true
+            _id:
+              type: string
+              description: Document ID
+            createTime:
+              type: string
+              format: date-time
+            lastUpdateTime:
+              type: string
+              format: date-time
         grantedToAccount:
           type: object
-        documentData:
+          properties:
+            _id:
+              type: string
+            name:
+              type: string
+            displayPictureUrl:
+              type: string
+              nullable: true
+        documentOwnerAccount:
           type: object
+          properties:
+            _id:
+              type: string
+            name:
+              type: string
+            email:
+              type: string
+              nullable: true
+            phoneNumber:
+              type: string
+              nullable: true
+            countryIsoCode:
+              type: string
+              nullable: true
+        documentData:
+          $ref: '#/components/schemas/CreateDocumentBody'
+          description: The Create Document body as sent. Omitted if the body was empty.
+        accessRemark:
+          type: string
+          description: Remark sent on Create Document. Omitted if none.
+        apiAccessRemarks:
+          type: array
+          items:
+            type: object
+            properties:
+              time:
+                type: string
+                format: date-time
+              remark:
+                type: string
+        shareAllowed:
+          type: boolean
+        createTime:
+          type: string
+          format: date-time
+        lastUpdateTime:
+          type: string
+          format: date-time
+        __v:
+          type: integer
     ListDocumentsResponse:
       type: object
       properties:
@@ -445,6 +1400,7 @@ components:
           type: string
         data:
           type: array
+          description: Omitted for 3001, empty for 3002
           items:
             type: object
             properties:
@@ -457,82 +1413,140 @@ components:
               documentCreateTime:
                 type: string
                 format: date-time
+              access_id:
+                type: string
+                nullable: true
+              accessCreateTime:
+                type: string
+                format: date-time
+                nullable: true
     ScanXtractResponse:
       type: object
       properties:
-        masterKeyWords:
-          type: array
-          items:
-            type: string
         masterKeyString:
           type: string
+          description: >-
+            Comma-separated values of extractedFields, in order. Null values are
+            empty.
         scannedImages:
           type: array
           items:
             $ref: '#/components/schemas/ScannedImage'
         sidMatched:
           type: boolean
+          description: Returned for ADHAR, PANCR and DRVLC only.
         sidPhotosMatched:
           type: boolean
         extractedIdNumber:
           type: string
+          nullable: true
+          description: Aadhaar numbers are masked to the last 4 digits (XXXXXXXX0123).
         extractedFields:
           type: object
+          description: |
+            Always has idNumber, idType, nameOnId. Other keys by docType:
+            ADHAR: gender, dob, yearOfBirth (integer), addressLine, zipcode
+            PANCR: fathers_name, dob
+            DRVLC: gender, dob
+            PSPRT: issue_country, issue_city, doi, expiry, gender, dob
+            VISA: issue_country, issue_city, doi, expiry, type
+            VTRID: gender, dob
+            Any value may be null. Dates are YYYY-MM-DD.
+          additionalProperties: true
+          properties:
+            idNumber:
+              type: string
+              nullable: true
+            idType:
+              type: string
+              nullable: true
+            nameOnId:
+              type: string
+              nullable: true
         extractedNameOnId:
           type: string
+          nullable: true
+        faceMatchStatus:
+          type: string
+          example: UNATTEMPTED
         nameMatchPercentage:
-          type: number
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: Omitted when checkName is not sent.
+        scanXtractRequestId:
+          type: string
     ParticipantDetails:
       type: object
+      description: Provide email and/or phoneNumber. Stored and returned exactly as sent.
       properties:
         email:
           type: string
+          format: email
         phoneNumber:
           type: string
+          example: '916123456789'
         name:
           type: string
         isAdmin:
           type: boolean
     CreateCollectionRequestDto:
       type: object
+      description: >-
+        The API enforces no required fields (an empty body returns 201), but a
+        request without templateId has no template or title.
       required:
         - templateId
-        - childAccountId
-        - minimumParticipants
-        - maximumParticipants
-        - participantList
       properties:
         templateId:
           type: string
+          description: Must be a valid ObjectId of an existing template (else 400 or 404)
         childAccountId:
           type: string
+          description: Must be a valid ObjectId. Existence is not checked.
         minimumParticipants:
           type: integer
+          default: 1
+          description: Must not exceed maximumParticipants
         maximumParticipants:
           type: integer
+          default: 1
         participantList:
           type: array
+          default: []
+          description: Length must not exceed maximumParticipants
           items:
             $ref: '#/components/schemas/ParticipantDetails'
         webhookUrl:
           type: string
+          description: Not validated as a URL
         webhookSecret:
           type: string
         webhookIdentifier:
           type: string
-    CollectionRequest:
+    CollectionRequestCreated:
       type: object
       properties:
-        _id:
+        deleteTime:
           type: string
+          format: date-time
+          nullable: true
+        childAccountId:
+          type: string
+          description: Only present when sent on create
         account_id:
           type: string
         title:
           type: string
+          nullable: true
+          description: Copied from the template's purpose. Null when no templateId.
+        templateId:
+          type: string
+          description: Omitted when the request was created without templateId
         participantList:
           type: array
           items:
-            type: object
+            $ref: '#/components/schemas/ParticipantDetails'
         minimumParticipants:
           type: integer
         maximumParticipants:
@@ -543,33 +1557,243 @@ components:
             - open
             - completed
             - closed
+        webhookUrl:
+          type: string
+          nullable: true
+        webhookSecret:
+          type: string
+          nullable: true
+        webhookIdentifier:
+          type: string
+          nullable: true
+        _id:
+          type: string
         createTime:
           type: string
           format: date-time
-        shareId:
+        lastUpdateTime:
           type: string
+          format: date-time
+        __v:
+          type: integer
         template:
-          type: object
-          properties:
-            _id:
-              type: string
-            purpose:
-              type: string
-    ShareField:
+          type: string
+          description: Template ID (not populated). Omitted when no templateId.
+    CollectionRequest:
       type: object
       properties:
-        label:
+        _id:
           type: string
-        name:
+        deleteTime:
           type: string
+          format: date-time
+          nullable: true
+        childAccountId:
+          type: string
+          description: Only present when sent on create
+        account_id:
+          type: string
+        title:
+          type: string
+          nullable: true
+          description: Copied from the template's purpose. Null when no templateId.
+        templateId:
+          type: string
+          description: Omitted when the request was created without templateId
+        participantList:
+          type: array
+          items:
+            $ref: '#/components/schemas/ParticipantDetails'
+        minimumParticipants:
+          type: integer
+        maximumParticipants:
+          type: integer
+        shareStatus:
+          type: string
+          enum:
+            - open
+            - completed
+            - closed
+        webhookUrl:
+          type: string
+          nullable: true
+        webhookSecret:
+          type: string
+          nullable: true
+        webhookIdentifier:
+          type: string
+          nullable: true
+        createTime:
+          type: string
+          format: date-time
+        lastUpdateTime:
+          type: string
+          format: date-time
+        __v:
+          type: integer
+        shareId:
+          type: string
+          description: Present only once a share has been created
+        template:
+          $ref: '#/components/schemas/CollectionRequestTemplate'
+          description: Populated template. Omitted when no templateId.
+    CollectionRequestTemplate:
+      type: object
+      description: >-
+        Template (form) document populated into the read response. Main fields
+        listed; the object may contain more.
+      additionalProperties: true
+      properties:
+        _id:
+          type: string
+        createdBy:
+          type: string
+        deleteTime:
+          type: string
+          nullable: true
+        purpose:
+          type: string
+        acceptedIds:
+          type: array
+          items: {}
+        otherInfo:
+          type: array
+          items:
+            type: object
+        participantAcceptedIds:
+          type: array
+          items: {}
+        participantOtherInfo:
+          type: array
+          items:
+            type: object
+        isAtLeastOneAmongOptional:
+          type: boolean
+        isPublic:
+          type: boolean
+        org:
+          type: object
+        isQuotaLocked:
+          type: boolean
+        isParticipantEmailRequired:
+          type: boolean
+        isParticipantPhoneRequired:
+          type: boolean
+        isParticipantSignature:
+          type: boolean
+        agreements:
+          type: array
+          items:
+            type: object
+        isVerifiedSignUp:
+          type: boolean
+        isEmailRequired:
+          type: boolean
+        isPhoneRequired:
+          type: boolean
+        isOtpVerification:
+          type: boolean
+        isSelfieVerification:
+          type: boolean
+        createTime:
+          type: string
+          format: date-time
+        lastUpdateTime:
+          type: string
+          format: date-time
+        __v:
+          type: integer
+        type:
+          type: string
+        identityVerificationSettings:
+          type: object
+        isIdentityVerification:
+          type: boolean
+        uiVersion:
+          type: integer
+        allowGroup:
+          type: boolean
+        isSignature:
+          type: boolean
+        successfulMessage:
+          type: string
+        postSubmissionRedirectUrl:
+          type: string
+        automations:
+          type: array
+          items:
+            type: string
+        webhookIdentifier:
+          type: string
+          nullable: true
+        webhookSecret:
+          type: string
+          nullable: true
+        webhookUrl:
+          type: string
+          nullable: true
+    ShareField:
+      type: object
+      description: Fields sent on Create Share are stored as sent (only the keys sent).
+      properties:
         value:
           type: string
         isMandatory:
           type: boolean
+        isEnabled:
+          type: boolean
+        data:
+          nullable: true
+        isForEachParticipant:
+          type: boolean
+        sectionBreak:
+          nullable: true
+        name:
+          type: string
         type:
           type: string
+          description: e.g. text, textarea, date, phone, email, dropdown
+        label:
+          type: string
+        placeholder:
+          type: string
+        options:
+          type: string
+          description: Comma-separated options for dropdown fields
+        errorMessage:
+          type: string
+          nullable: true
+    ShareAccountSnapshot:
+      type: object
+      description: >-
+        Stored as sent on Create Share. Populated by the app for shares started
+        from the qid app.
+      properties:
+        _id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+          nullable: true
+        phoneNumber:
+          type: string
+          nullable: true
+        displayPictureUrl:
+          type: string
+          nullable: true
+        parentAccountId:
+          type: string
+          nullable: true
+        countryIsoCode:
+          type: string
+          nullable: true
     ShareParticipant:
       type: object
+      required:
+        - account_id
+        - accountType
+        - roles
       properties:
         account_id:
           type: string
@@ -578,6 +1802,11 @@ components:
           enum:
             - user
             - organisation
+          description: Not validated by the API
+        accountSnapshot:
+          $ref: '#/components/schemas/ShareAccountSnapshot'
+        parentAccount_id:
+          type: string
         roles:
           type: array
           items:
@@ -586,12 +1815,23 @@ components:
               - organiser
               - admin
               - sharer
-        accountSnapshot:
+        otherFields:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShareField'
+        facePhoto:
           type: object
+          properties:
+            isLive:
+              type: boolean
+            imageUrl:
+              type: string
         sharedDocumentsIds:
           type: array
           items:
             type: string
+        participantShareStatus:
+          type: string
         analytics:
           type: object
           properties:
@@ -601,8 +1841,6 @@ components:
               type: integer
             zipCode:
               type: string
-        parentAccount_id:
-          type: string
     CreateShareRequest:
       type: object
       required:
@@ -612,12 +1850,15 @@ components:
       properties:
         templateId:
           type: string
+          description: ObjectId. Existence is not checked.
         otherFields:
           type: array
           items:
             $ref: '#/components/schemas/ShareField'
         participants:
           type: array
+          minItems: 1
+          description: At least one participant must have the organiser role.
           items:
             $ref: '#/components/schemas/ShareParticipant'
         status:
@@ -625,12 +1866,60 @@ components:
           enum:
             - open
             - completed
-            - closed
+          description: closed (or any other value) returns 500
+    ShareTemplate:
+      type: object
+      properties:
+        _id:
+          type: string
+        purpose:
+          type: string
+        org:
+          type: object
+          nullable: true
+        type:
+          type: string
+        uiVersion:
+          type: integer
+        otherInfo:
+          type: array
+          nullable: true
+          items:
+            type: object
+        acceptedIds:
+          type: array
+          nullable: true
+          items: {}
+    ShareUpdateLog:
+      type: object
+      properties:
+        remark:
+          type: string
+        updatedByAccount_id:
+          type: string
+        updatedByAccountType:
+          type: string
+          description: May be omitted
+        updatedByAccountSnapshot:
+          type: object
+          properties:
+            name:
+              type: string
+        updateTime:
+          type: string
+          format: date-time
     Share:
       type: object
       properties:
         _id:
           type: string
+        createdBy:
+          type: string
+          description: Only on shares started from the qid app
+        deleteTime:
+          type: string
+          format: date-time
+          nullable: true
         schemaVersion:
           type: string
         participants:
@@ -642,36 +1931,104 @@ components:
           items:
             $ref: '#/components/schemas/ShareField'
         template:
-          type: object
-          properties:
-            _id:
-              type: string
-            purpose:
-              type: string
-            type:
-              type: string
+          description: >-
+            Template ID string in the Create Share response. Populated object
+            (or null if the template does not exist) in Read Share.
+          nullable: true
+          oneOf:
+            - type: string
+            - $ref: '#/components/schemas/ShareTemplate'
+        isQuotaLocked:
+          type: boolean
         status:
           type: string
           enum:
             - open
             - completed
             - closed
-        isQuotaLocked:
-          type: boolean
         agreements:
-          type: array
-          items: {}
-        updateLogs:
           type: array
           items:
             type: object
+            properties:
+              urlButtonText:
+                type: string
+              mandatory:
+                type: boolean
+              checkboxTitle:
+                type: string
+              bullets:
+                type: array
+                items: {}
+              icons:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    imgName:
+                      type: string
+              title:
+                type: string
+              accepted:
+                type: boolean
+        updateLogs:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShareUpdateLog'
         isPublicJoin:
           type: boolean
         collectionRequestId:
           type: string
+          nullable: true
+        automations:
+          type: array
+          items:
+            type: string
+        webhookUrl:
+          type: string
+          nullable: true
+        webhookSecret:
+          type: string
+          nullable: true
+        webhookIdentifier:
+          type: string
+          nullable: true
         createTime:
           type: string
           format: date-time
         lastUpdateTime:
           type: string
           format: date-time
+        __v:
+          type: integer
+        masterKeyString:
+          type: string
+          nullable: true
+          description: Returned by Read Share only
+    ErrorResponse:
+      type: object
+      required:
+        - statusCode
+        - message
+        - timestamp
+        - path
+      properties:
+        statusCode:
+          type: integer
+        message:
+          type: string
+          description: Validation messages are joined with ", "
+        timestamp:
+          type: string
+          format: date-time
+        path:
+          type: string
+        requestId:
+          type: string
+          description: Absent when the request body is not valid JSON
+        errorCode:
+          type: string
+          description: Present only on request-validation and some business errors
+        error:
+          type: string
+          description: Same value as errorCode
