@@ -47,7 +47,7 @@ excerpt: Common questions about integrating with the qid Cloud API
 <details>
 <summary><strong>1. Where do I get the Share ID?</strong></summary>
 
-> After the Share has been created, call Read Request with the Collection Request ID and read `shareId` from the response. Webhook payloads do not contain the Share ID. See [Read Request](/docs/read-request).
+> The webhook payload includes `shareId` once a Share has been created. If it is missing, the Share does not exist yet. You can also call Read Request with the Collection Request ID and read `shareId` from the response. See [Read Request](/docs/read-request).
 
 </details>
 
@@ -146,21 +146,23 @@ excerpt: Common questions about integrating with the qid Cloud API
 <details>
 <summary><strong>3. Does the webhook contain participant data?</strong></summary>
 
-> No. Read `requestId` from the webhook, call Read Request to obtain `shareId`, and then call Read Share to retrieve participant details and shared document IDs.
+> No. The webhook contains `requestId` and, once a Share exists, `shareId`. Call Read Share with the `shareId` to retrieve participant details and shared document IDs.
 >
-> See [Read Request](/docs/read-request) and [Read Share](/docs/read-share).
+> See [Read Share](/docs/read-share).
 
 </details>
 
 <details>
 <summary><strong>4. The webhook has no <code>shareId</code>. How do I get it?</strong></summary>
 
+> `shareId` is only included once a Share has been created. If it is missing:
+>
 > 1. Read `requestId` from the webhook.
 > 2. Call Read Request using that ID.
-> 3. Read `shareId` from the response.
+> 3. Read `shareId` from the response, if it is there yet.
 > 4. Use `shareId` to call Read Share.
 >
-> The webhook does not include `shareId`. See [Read Request](/docs/read-request).
+> See [Read Request](/docs/read-request).
 
 </details>
 

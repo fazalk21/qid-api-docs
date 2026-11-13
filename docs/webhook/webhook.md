@@ -30,6 +30,7 @@ When the event occurs, **_qid_** sends a **POST request** to the configured webh
 {
   "event": "collection_request.updated",
   "requestId": "65fa92f3a8b2a4a1f2e9c0a1",
+  "shareId": "65fa95b2c4d6e8f0a1b2c3d4",
   "shareStatus": "open",
   "webhookIdentifier": "hotel_checkin_123",
   "timestamp": "1710000000000"
@@ -42,6 +43,7 @@ When the event occurs, **_qid_** sends a **POST request** to the configured webh
 | --- | --- |
 | `event` | Event type |
 | `requestId` | Unique ID of the collection request |
+| `shareId` | Unique ID of the share created from this request. Only present once a share exists |
 | `shareStatus` | Current status of the share |
 | `webhookIdentifier` | Custom identifier provided when creating the request |
 | `timestamp` | Time when the webhook was generated |
@@ -77,8 +79,8 @@ if (expectedSignature === receivedSignature) {
 
 1. Receive webhook request.
 2. Verify `X-QID-Signature`.
-3. Read the `requestId`.
-4. Optionally call the API to read the collection request.
+3. Read the `requestId` and, if present, the `shareId`.
+4. Optionally call the API to read the collection request or the share.
 
 ## Delivery behavior
 
@@ -100,6 +102,7 @@ curl --request POST 'https://your-server.com/webhooks/qid' \
   --data '{
     "event": "collection_request.updated",
     "requestId": "65fa92f3a8b2a4a1f2e9c0a1",
+    "shareId": "65fa95b2c4d6e8f0a1b2c3d4",
     "shareStatus": "completed",
     "webhookIdentifier": "hotel_checkin_123",
     "timestamp": "1710000000000"
